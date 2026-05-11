@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>教学クエストⅢ</title>
+<style>
+/* =====================================================
+   教学クエストⅢ
+   ドラクエ3風 スマホ向け教学RPG
+   HTML/CSS/JavaScript 完全1ファイル
+===================================================== */
+
+:root{
+  --bg:#001a8d;
+  --window:#0025aa;
+  --white:#ffffff;
+  --yellow:#ffe066;
+  --green:#73ff96;
+  --red:#ff7b7b;
+}
+
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+
+body{
+  margin:0;
+  background:#000;
+  overflow:hidden;
+  color:#fff;
+  font-family: monospace;
+}
+
+#game{
+  width:100vw;
+  height:100vh;
+  background:var(--bg);
+  display:flex;
+  flex-direction:column;
+  padding:8px;
+  gap:8px;
+}
+
+.window{
+  border:4px solid white;
+  background:var(--window);
+  border-radius:4px;
+  padding:10px;
+}
+
+#enemyArea{
+  height:28%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+}
+
+#enemySprite{
+  font-size:72px;
+  animation:float 2s infinite ease-in-out;
+}
+
+@keyframes float{
+  0%{transform:translateY(0px)}
+  50%{transform:translateY(-8px)}
+  100%{transform:translateY(0px)}
+}
+
+#enemyName{
+  font-size:24px;
+  color:var(--yellow);
+  margin-bottom:8px;
+}
+
+#messageWindow{
+  height:24%;
+  overflow:hidden;
+  font-size:18px;
+  line-height:1.5;
+  white-space:pre-line;
+}
+
+#statusArea{
+  display:flex;
+  gap:8px;
+}
+
+.statusBox{
+  flex:1;
+  font-size:15px;
+}
+
+#commandArea{
+  flex:1;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+
+.btn,
+.answerBtn,
+.menuBtn{
+  border:3px solid white;
+  background:#0030b7;
+  color:white;
+  border-radius:8px;
+  font-size:22px;
+  font-weight:bold;
+  min-height:68px;
+}
+
+.btn:active,
+.answerBtn:active,
+.menuBtn:active{
+  transform:scale(.97);
+}
+
+#quizArea{
+  display:none;
+  flex-direction:column;
+  gap:8px;
+}
+
+.answerBtn{
+  min-height:60px;
+  font-size:18px;
+}
+
+#titleScreen,
+#gameOverScreen,
+#clearScreen{
+  position:absolute;
+  inset:0;
+  background:#001a8d;
+  z-index:100;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  padding:20px;
+  text-align:center;
+}
+
+.hidden{
+  display:none !important;
+}
+
+.bigTitle{
+  font-size:34px;
+  margin-bottom:14px;
+  text-shadow:4px 4px #000;
+}
+
+.subTitle{
+  color:var(--yellow);
+  margin-bottom:24px;
+}
+
+.menuBtn{
+  width:90%;
+  max-width:320px;
+  margin:8px 0;
+}
+
+.small{
+  font-size:14px;
+  margin-top:10px;
+}
+
+.shake{
+  animation:shake .25s;
+}
+
+@keyframes shake{
+  0%{transform:translateX(0)}
+  25%{transform:translateX(-8px)}
+  50%{transform:translateX(8px)}
+  75%{transform:translateX(-4px)}
+  100%{transform:translateX(0)}
+}
+
+.flash{
+  animation:flash .2s 2;
+}
+
+@keyframes flash{
+  0%{opacity:1}
+  50%{opacity:0}
+  100%{opacity:1}
+}
+
+#timer{
+  color:var(--yellow);
+  margin-top:8px;
+}
+
+.combo{
+  color:#ffcfff;
+}
+
+</style>
+</head>
+<body>
+
+<div id="titleScreen">
+  <div class="bigTitle">教学クエストⅢ</div>
+  <div class="subTitle">遊びながら教学を学ぼう！</div>
+
+  <button class="menuBtn" onclick="startGame()">はじめから</button>
+  <button class="menuBtn" onclick="continueGame()">つづきから</button>
+
+  <div class="small">ハイスコア: <span id="highScoreText">0</span></div>
+  <div class="small">最大コンボ: <span id="bestComboText">0</span></div>
+</div>
+
+<div id="gameOverScreen" class="hidden">
+  <div class="bigTitle">ゲームオーバー</div>
+  <div id="gameOverResult"></div>
+  <button class="menuBtn" onclick="backTitle()">タイトルへ</button>
+</div>
+
+<div id="clearScreen" class="hidden">
+  <div class="bigTitle">ゲームクリア！</div>
+  <div id="clearResult"></div>
+  <button class="menuBtn" onclick="backTitle()">タイトルへ</button>
+</div>
+
+<div id="game">
+
+  <div id="enemyArea" class="window">
+    <div>
+      <div id="enemyName">もじスライム</div>
+      <div id="enemySprite">◉</div>
+      <div id="enemyHp">HP 10/10</div>
+    </div>
+  </div>
+
+  <div id="messageWindow" class="window">
+    <div id="message"></div>
+    <div id="timer"></div>
+  </div>
+
+  <div id="statusArea">
+
+    <div class="window statusBox">
+      ゆうしゃ<br>
+      HP <span id="hpText">30</span><br>
+      MP <span id="mpText">10</span>
+    </div>
+
+    <div class="window statusBox">
+      LV <span id="lvText">1</span><br>
+      EXP <span id="expText">0</span><br>
+      G <span id="goldText">0</span>
+    </div>
+
+  </div>
+
+  <div id="commandArea">
+    <button class="btn" onclick="fight()">たたかう</button>
+    <button class="btn" onclick="quizBattle()">クイズ</button>
+    <button class="btn" onclick="tool()">どうぐ</button>
+    <button class="btn" onclick="runAway()">にげる</button>
+  </div>
+
+  <div id="quizArea">
+
+    <div class="window">
+      <div id="question"></div>
+    </div>
+
+    <button class="answerBtn" id="a0" onclick="answer(0)"></button>
+    <button class="answerBtn" id="a1" onclick="answer(1)"></button>
+    <button class="answerBtn" id="a2" onclick="answer(2)"></button>
+    <button class="answerBtn" id="a3" onclick="answer(3)"></button>
+
+  </div>
+
+</div>
+
+<script>
+/* =====================================================
+   DOM取得
+===================================================== */
+
+const enemyNameEl = document.getElementById('enemyName');
+const enemySpriteEl = document.getElementById('enemySprite');
+const enemyHpEl = document.getElementById('enemyHp');
+const messageEl = document.getElementById('message');
+const timerEl = document.getElementById('timer');
+
+const hpText = document.getElementById('hpText');
+const mpText = document.getElementById('mpText');
+const lvText = document.getElementById('lvText');
+const expText = document.getElementById('expText');
+const goldText = document.getElementById('goldText');
+
+const commandArea = document.getElementById('commandArea');
+const quizArea = document.getElementById('quizArea');
+const questionEl = document.getElementById('question');
+
+/* =====================================================
+   サウンド
+===================================================== */
+
+let audioCtx = null;
+let bgmLoop = null;
+
+function initAudio(){
+  if(!audioCtx){
+    audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+  }
+}
+
+function beep(freq=440,time=.1,type='square',vol=.03){
+
+  if(!audioCtx)return;
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.value = vol;
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start();
+  osc.stop(audioCtx.currentTime + time);
+}
+
+function seConfirm(){ beep(700,.05); }
+function seAttack(){ beep(220,.08); }
+function seDamage(){ beep(110,.15); }
+
+function seLevel(){
+  beep(523,.1);
+  setTimeout(()=>beep(659,.1),100);
+  setTimeout(()=>beep(784,.2),200);
+}
+
+function seWin(){
+  beep(523,.08);
+  setTimeout(()=>beep(659,.08),100);
+  setTimeout(()=>beep(784,.2),200);
+}
+
+function stopBgm(){
+  clearInterval(bgmLoop);
+}
+
+function playBattleBgm(){
+
+  stopBgm();
+
+  const notes=[220,247,262,294];
+  let i=0;
+
+  bgmLoop=setInterval(()=>{
+    beep(notes[i%notes.length],.12,'square',.02);
+    i++;
+  },260);
+}
+
+function playBossBgm(){
+
+  stopBgm();
+
+  const notes=[180,160,150,120];
+  let i=0;
+
+  bgmLoop=setInterval(()=>{
+    beep(notes[i%notes.length],.18,'sawtooth',.03);
+    i++;
+  },280);
+}
+
+/* =====================================================
+   プレイヤー
+===================================================== */
+
+let player;
+let enemy;
+let combo=0;
+let bestCombo=0;
+let defeated=0;
+
+/* =====================================================
+   敵データ
+===================================================== */
+
+const monsters=[
+  {name:'もじスライム',hp:12,atk:3,exp:5,gold:5,icon:'◉'},
+  {name:'クイズゴースト',hp:18,atk:5,exp:8,gold:8,icon:'☠'},
+  {name:'べんきょうドラキー',hp:24,atk:6,exp:12,gold:12,icon:'🦇'},
+  {name:'ちしきキメラ',hp:32,atk:8,exp:16,gold:18,icon:'🐤'},
+  {name:'しんこうナイト',hp:45,atk:10,exp:22,gold:25,icon:'♞'},
+  {name:'まよいゾンビ',hp:58,atk:12,exp:30,gold:40,icon:'☣'},
+  {name:'まおうマヨイ',hp:90,atk:16,exp:100,gold:100,icon:'👹',boss:true}
+];
+
+/* =====================================================
+   教学クイズ
+===================================================== */
+
+const quizData=[
+{
+q:'「異体同心」の意味に近いものは？',
+a:['一人で頑張る','心を一つにする','勉強をやめる','戦う'],
+c:1,
+exp:'立場が違っても、心を合わせること。'
+},
+{
+q:'「広宣流布」とは？',
+a:['旅行','妙法を広める','料理','戦い'],
+c:1,
+exp:'多くの人に希望の哲学を広げること。'
+},
+{
+q:'「人間革命」とは？',
+a:['自分を成長させる','空を飛ぶ','引っ越し','ゲームクリア'],
+c:0,
+exp:'自分自身をより良く変えていくこと。'
+},
+{
+q:'「信心即生活」の意味は？',
+a:['生活と信心がつながる','寝ること','学校を休む','勝負する'],
+c:0,
+exp:'毎日の生活そのものが実践の場。'
+},
+{
+q:'十界で最も尊い境涯は？',
+a:['地獄界','修羅界','仏界','餓鬼界'],
+c:2,
+exp:'仏界は最も尊い生命状態。'
+},
+{
+q:'「宿命転換」とは？',
+a:['運命を良い方向へ変える','旅をする','寝る','名前変更'],
+c:0,
+exp:'苦難を価値へ変えていく考え方。'
+},
+{
+q:'創価学会創立記念日は？',
+a:['11月18日','1月1日','8月24日','5月5日'],
+c:0,
+exp:'1930年11月18日に創価学会が創立。'
+},
+{
+q:'戸田先生が発表した宣言は？',
+a:['原水爆禁止宣言','スポーツ宣言','宇宙宣言','ゲーム宣言'],
+c:0,
+exp:'平和への強い願いを込めた宣言。'
+},
+{
+q:'「南無」の意味は？',
+a:['帰命','戦う','眠る','勝つ'],
+c:0,
+exp:'全身全霊で実践するという意味。'
+},
+{
+q:'法華経は何を説く教え？',
+a:['万人成仏','料理','戦い','天気'],
+c:0,
+exp:'すべての人が尊いという教え。'
+},
+{
+q:'「菩薩界」に近いものは？',
+a:['人を助ける','怒る','逃げる','眠る'],
+c:0,
+exp:'人のために行動する生命状態。'
+},
+{
+q:'「現証」とは？',
+a:['実際の結果','うわさ','夢','想像'],
+c:0,
+exp:'実生活に現れる結果のこと。'
+},
+{
+q:'「信・行・学」の「学」は？',
+a:['仏法を学ぶ','走る','料理','戦う'],
+c:0,
+exp:'仏法を学ぶことが「学」。'
+},
+{
+q:'「依正不二」の意味は？',
+a:['自分と環境はつながる','環境は無関係','戦う','勉強不要'],
+c:0,
+exp:'自分が変わると環境も変わる。'
+},
+{
+q:'「変毒為薬」に近い意味は？',
+a:['苦難を価値に変える','逃げる','忘れる','競争する'],
+c:0,
+exp:'悩みを成長の力へ変えること。'
+},
+{
+q:'「地涌の菩薩」が誓ったことは？',
+a:['妙法弘通','旅行','料理','ゲーム'],
+c:0,
+exp:'人々へ希望を広げることを誓った。'
+},
+{
+q:'「人の振る舞い」で大切なのは？',
+a:['信頼される行動','威張る','怒る','逃げる'],
+c:0,
+exp:'周囲から信頼される行動が大切。'
+},
+{
+q:'「異体同心」で大切なのは？',
+a:['団結','孤立','争い','勝負'],
+c:0,
+exp:'皆で心を合わせることが大切。'
+},
+{
+q:'御本尊は何を表している？',
+a:['仏の生命','武器','城','自然'],
+c:0,
+exp:'仏の生命境涯を表している。'
+},
+{
+q:'「一生成仏」とは？',
+a:['一生で成仏できる','空を飛ぶ','旅する','戦う'],
+c:0,
+exp:'今世で幸福境涯を開くこと。'
+},
+{
+q:'池田先生が世界広布へ出発した年は？',
+a:['1960年','2000年','1940年','1985年'],
+c:0,
+exp:'1960年に世界広布の第一歩を踏み出した。'
+},
+{
+q:'SGIの正式名称は？',
+a:['創価学会インタナショナル','スーパーゲーム協会','世界学習機構','学生ゲーム連盟'],
+c:0,
+exp:'世界192カ国・地域へ広がっている。'
+},
+{
+q:'「難即悟達」に近い意味は？',
+a:['困難を成長の機会にする','逃げる','忘れる','競争'],
+c:0,
+exp:'困難を通して成長していく考え方。'
+},
+{
+q:'「諸天善神」とは？',
+a:['正しい実践を守る働き','モンスター','武器','乗り物'],
+c:0,
+exp:'良い方向へ働く守護の力。'
+},
+{
+q:'「法華弘通のはたじるし」とは？',
+a:['御本尊','剣','城','宝石'],
+c:0,
+exp:'広宣流布の象徴として示された。'
+},
+{
+q:'「受持即観心」とは？',
+a:['御本尊を信じ実践すること','料理','修行放棄','競争'],
+c:0,
+exp:'受持そのものが成仏の実践。'
+},
+{
+q:'「色心不二」の意味は？',
+a:['心と体はつながる','別々','心だけ大事','体だけ大事'],
+c:0,
+exp:'心と体は切り離せない。'
+},
+{
+q:'「三証」で最も重視されるのは？',
+a:['現証','理証','文証','暗記'],
+c:0,
+exp:'実際の結果である現証が重視される。'
+},
+{
+q:'「願兼於業」とは？',
+a:['使命を持って生まれる','旅行','戦い','競争'],
+c:0,
+exp:'人を救う使命を持って生まれる考え。'
+},
+{
+q:'「妙法蓮華経」の「蓮華」の意味に近いものは？',
+a:['苦難の中でも美しく咲く','戦う','眠る','逃げる'],
+c:0,
+exp:'苦難の中で価値を咲かせる象徴。'
+},
+{
+q:'「大願とは法華弘通なり」の意味は？',
+a:['妙法を広げることが大願','競争','勝負','遊び'],
+c:0,
+exp:'広宣流布への大きな誓い。'
+}
+];
+
+/* =====================================================
+   ゲーム変数
+===================================================== */
+
+let currentQuiz = null;
+let quizTimer = null;
+let timeLeft = 10;
+
+/* =====================================================
+   utility
+===================================================== */
+
+function rand(min,max){
+  return Math.floor(Math.random()*(max-min+1))+min;
+}
+
+function wait(ms){
+  return new Promise(r=>setTimeout(r,ms));
+}
+
+/* =====================================================
+   メッセージ
+===================================================== */
+
+async function showMessage(text){
+
+  messageEl.textContent='';
+
+  for(let i=0;i<text.length;i++){
+
+    messageEl.textContent += text[i];
+
+    if(text[i] !== '\n'){
+      beep(900,.01,'square',.008);
+    }
+
+    await wait(18);
+  }
+}
+
+/* =====================================================
+   開始
+===================================================== */
+
+async function startGame(){
+
+  initAudio();
+
+  player={
+    hp:30,
+    maxHp:30,
+    mp:10,
+    maxMp:10,
+    lv:1,
+    exp:0,
+    gold:0
+  };
+
+  combo=0;
+  defeated=0;
+
+  document.getElementById('titleScreen').classList.add('hidden');
+  document.getElementById('gameOverScreen').classList.add('hidden');
+  document.getElementById('clearScreen').classList.add('hidden');
+
+  updateStatus();
+
+  await spawnEnemy();
+}
+
+/* =====================================================
+   コンティニュー
+===================================================== */
+
+async function continueGame(){
+
+  initAudio();
+
+  const save=localStorage.getItem('teachingSave');
+
+  if(!save){
+    alert('セーブデータがありません');
+    return;
+  }
+
+  const data=JSON.parse(save);
+
+  player=data.player;
+  combo=data.combo;
+  defeated=data.defeated;
+
+  document.getElementById('titleScreen').classList.add('hidden');
+
+  updateStatus();
+
+  await spawnEnemy();
+}
+
+/* =====================================================
+   セーブ
+===================================================== */
+
+function saveGame(){
+
+  localStorage.setItem('teachingSave',JSON.stringify({
+    player,
+    combo,
+    defeated
+  }));
+}
+
+/* =====================================================
+   敵出現
+===================================================== */
+
+async function spawnEnemy(){
+
+  if(defeated >= 10){
+    clearGame();
+    return;
+  }
+
+  if(defeated >= 8){
+    enemy = JSON.parse(JSON.stringify(monsters[6]));
+    playBossBgm();
+  }else{
+    enemy = JSON.parse(JSON.stringify(monsters[rand(0,5)]));
+    playBattleBgm();
+  }
+
+  enemy.maxHp = enemy.hp;
+
+  enemyNameEl.textContent = enemy.name;
+  enemySpriteEl.textContent = enemy.icon;
+
+  updateEnemyHp();
+
+  document.getElementById('enemyArea').classList.add('flash');
+
+  await showMessage(enemy.name + ' が あらわれた！');
+
+  saveGame();
+}
+
+/* =====================================================
+   ステータス更新
+===================================================== */
+
+function updateStatus(){
+
+  hpText.textContent = player.hp + '/' + player.maxHp;
+  mpText.textContent = player.mp + '/' + player.maxMp;
+  lvText.textContent = player.lv;
+  expText.textContent = player.exp;
+  goldText.textContent = player.gold;
+}
+
+function updateEnemyHp(){
+
+  enemyHpEl.textContent = 'HP ' + enemy.hp + '/' + enemy.maxHp;
+}
+
+/* =====================================================
+   コマンド
+===================================================== */
+
+async function fight(){
+
+  seConfirm();
+
+  const dmg = rand(4,8)+player.lv;
+
+  await damageEnemy(dmg,false);
+}
+
+function quizBattle(){
+
+  seConfirm();
+
+  startQuiz();
+}
+
+async function tool(){
+
+  seConfirm();
+
+  if(player.mp < 3){
+    await showMessage('MPが たりない！');
+    return;
+  }
+
+  player.mp -= 3;
+
+  const heal = rand(10,18);
+
+  player.hp = Math.min(player.maxHp,player.hp + heal);
+
+  updateStatus();
+
+  await showMessage('やくそうを つかった！\nHPが '+heal+' かいふく！');
+}
+
+async function runAway(){
+
+  seConfirm();
+
+  if(Math.random() < .45){
+
+    await showMessage('うまく にげだした！');
+
+    spawnEnemy();
+
+  }else{
+
+    await showMessage('にげられない！');
+
+    enemyAttack();
+  }
+}
+
+/* =====================================================
+   クイズ開始
+===================================================== */
+
+function startQuiz(){
+
+  commandArea.style.display='none';
+  quizArea.style.display='flex';
+
+  currentQuiz = quizData[rand(0,quizData.length-1)];
+
+  questionEl.innerHTML =
+    '<div class="combo">コンボ '+combo+'</div><br>'+
+    currentQuiz.q;
+
+  for(let i=0;i<4;i++){
+    document.getElementById('a'+i).textContent=currentQuiz.a[i];
+  }
+
+  timeLeft=10;
+
+  timerEl.textContent='のこり '+timeLeft+' 秒';
+
+  clearInterval(quizTimer);
+
+  quizTimer=setInterval(()=>{
+
+    timeLeft--;
+
+    timerEl.textContent='のこり '+timeLeft+' 秒';
+
+    if(timeLeft <=0){
+      failQuiz();
+    }
+
+  },1000);
+}
+
+/* =====================================================
+   回答
+===================================================== */
+
+async function answer(index){
+
+  clearInterval(quizTimer);
+
+  commandArea.style.display='grid';
+  quizArea.style.display='none';
+
+  if(index === currentQuiz.c){
+
+    combo++;
+
+    if(combo > bestCombo){
+      bestCombo = combo;
+      localStorage.setItem('bestCombo',bestCombo);
+    }
+
+    let critical=false;
+
+    let dmg = rand(12,18)+combo;
+
+    if(Math.random() < .2){
+      critical=true;
+      dmg*=2;
+    }
+
+    await showMessage('せいかい！\n'+currentQuiz.exp);
+
+    await wait(500);
+
+    damageEnemy(dmg,critical);
+
+  }else{
+
+    failQuiz();
+  }
+}
+
+/* =====================================================
+   クイズ失敗
+===================================================== */
+
+async function failQuiz(){
+
+  clearInterval(quizTimer);
+
+  combo=0;
+
+  commandArea.style.display='grid';
+  quizArea.style.display='none';
+
+  await showMessage('おしい！\nもういちど ちょうせんしよう！');
+
+  enemyAttack();
+}
+
+/* =====================================================
+   敵ダメージ
+===================================================== */
+
+async function damageEnemy(dmg,critical){
+
+  seAttack();
+
+  document.getElementById('enemyArea').classList.add('shake');
+
+  setTimeout(()=>{
+    document.getElementById('enemyArea').classList.remove('shake');
+  },250);
+
+  enemy.hp -= dmg;
+
+  if(enemy.hp < 0) enemy.hp = 0;
+
+  updateEnemyHp();
+
+  if(critical){
+
+    await showMessage('かいしんの いちげき！\n'+dmg+' ダメージ！');
+
+  }else{
+
+    await showMessage(dmg+' ダメージ！');
+  }
+
+  if(enemy.hp <=0){
+
+    enemyDefeat();
+
+  }else{
+
+    await wait(500);
+
+    enemyAttack();
+  }
+}
+
+/* =====================================================
+   敵攻撃
+===================================================== */
+
+async function enemyAttack(){
+
+  seDamage();
+
+  document.body.classList.add('shake');
+
+  setTimeout(()=>{
+    document.body.classList.remove('shake');
+  },250);
+
+  const dmg = rand(2,enemy.atk);
+
+  player.hp -= dmg;
+
+  if(player.hp <0) player.hp=0;
+
+  updateStatus();
+
+  await showMessage(enemy.name+' の こうげき！\n'+dmg+' ダメージを うけた！');
+
+  if(player.hp <=0){
+    gameOver();
+  }
+}
+
+/* =====================================================
+   撃破
+===================================================== */
+
+async function enemyDefeat(){
+
+  seWin();
+
+  defeated++;
+
+  player.exp += enemy.exp;
+  player.gold += enemy.gold;
+
+  updateStatus();
+
+  await showMessage(enemy.name+' を たおした！\n'+enemy.exp+' EXP かくとく！');
+
+  if(player.exp >= player.lv*25){
+    levelUp();
+  }
+
+  localStorage.setItem(
+    'highscore',
+    Math.max(
+      Number(localStorage.getItem('highscore')||0),
+      defeated
+    )
+  );
+
+  await wait(1200);
+
+  spawnEnemy();
+}
+
+/* =====================================================
+   レベルアップ
+===================================================== */
+
+async function levelUp(){
+
+  seLevel();
+
+  player.lv++;
+  player.maxHp += rand(5,9);
+  player.maxMp += rand(2,5);
+
+  player.hp = player.maxHp;
+  player.mp = player.maxMp;
+
+  updateStatus();
+
+  await showMessage('レベルアップ！\nLV '+player.lv+' になった！');
+}
+
+/* =====================================================
+   ゲームオーバー
+===================================================== */
+
+function gameOver(){
+
+  stopBgm();
+
+  document.getElementById('gameOverScreen').classList.remove('hidden');
+
+  document.getElementById('gameOverResult').innerHTML =
+    'たおしたモンスター: '+defeated+'<br>'+
+    '最大コンボ: '+bestCombo;
+}
+
+/* =====================================================
+   クリア
+===================================================== */
+
+function clearGame(){
+
+  stopBgm();
+
+  document.getElementById('clearScreen').classList.remove('hidden');
+
+  document.getElementById('clearResult').innerHTML =
+    'まおうマヨイ を たおした！<br><br>'+
+    '知識の光が 世界をてらした！<br><br>'+
+    'たおしたモンスター: '+defeated;
+}
+
+/* =====================================================
+   タイトルへ
+===================================================== */
+
+function backTitle(){
+
+  document.getElementById('titleScreen').classList.remove('hidden');
+  document.getElementById('gameOverScreen').classList.add('hidden');
+  document.getElementById('clearScreen').classList.add('hidden');
+
+  updateTitleInfo();
+}
+
+/* =====================================================
+   タイトル更新
+===================================================== */
+
+function updateTitleInfo(){
+
+  document.getElementById('highScoreText').textContent =
+    localStorage.getItem('highscore') || 0;
+
+  document.getElementById('bestComboText').textContent =
+    localStorage.getItem('bestCombo') || 0;
+}
+
+updateTitleInfo();
+showMessage('クイズに こたえて\nまおうマヨイ を たおそう！');
+
+</script>
+</body>
+</html>
